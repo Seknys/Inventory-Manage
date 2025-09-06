@@ -1,0 +1,84 @@
+@use "../../styles/variables" as *;
+
+.form-container {
+  max-width: 600px; // ancho máximo del formulario
+  margin: $spacing-8 auto; // centrado horizontal con margen vertical
+  padding: $spacing-6;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-md;
+
+  // El card de PrimeNG
+  ::ng-deep .p-card {
+    width: 100%;
+    border-radius: $border-radius-lg;
+    box-shadow: $shadow-sm;
+
+    .p-card-title {
+      font-size: $font-size-4;
+      font-weight: $font-weight-semibold;
+      margin-bottom: $spacing-4;
+    }
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-4;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-2;
+
+    // Forzar ancho de inputs al 100%
+    ::ng-deep .p-inputtext,
+    ::ng-deep .p-inputnumber {
+      width: 100% !important;
+      margin-top: $spacing-1;
+    }
+
+    // Label requerido
+    ::ng-deep label {
+      font-size: $font-size-2;
+
+      .required-asterisk {
+        margin-left: $spacing-1;
+      }
+    }
+
+    // Mensaje de error
+    small.p-error {
+      font-size: $font-size-2;
+      display: flex;
+      align-items: center;
+      gap: $spacing-1;
+    }
+  }
+
+  .form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: $spacing-3;
+    margin-top: $spacing-4;
+
+    ::ng-deep .p-button {
+      border-radius: $border-radius;
+      font-weight: $font-weight-medium;
+      padding: $spacing-2 $spacing-4;
+    }
+  }
+}
+.form-row {
+  display: flex;
+  justify-content: space-between; // deja categoría a la izquierda e IVA a la derecha
+  // centra verticalmente
+  // espacio entre los elementos
+
+  .field-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem; // espacio entre el checkbox y el label
+    white-space: nowrap; // evita que "IVA" se vaya a la siguiente línea
+  }
+}

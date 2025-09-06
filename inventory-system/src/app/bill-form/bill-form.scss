@@ -1,0 +1,44 @@
+::ng-deep .p-toolbar {
+  .p-toolbar-group-left {
+    flex: 1 1 auto; // se expande lo justo
+  }
+
+  .p-toolbar-group-right {
+    flex: 0 0 70%; // ocupa solo el 60% del toolbar
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .p-toolbar-group-right form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+    width: 100%;
+  }
+
+  .p-toolbar-group-right .field {
+    flex: 1 1 50px;
+    min-width: 210px;
+  }
+}
+.button-group-wrapper {
+  width: 60%;
+  margin: 3rem auto; // centrar horizontalmente
+
+  display: flex;
+  justify-content: space-around;
+}
+
+.bill-summary {
+  display: flex;
+  flex-direction: column; // en columna
+  align-items: flex-end; // pegado al final a la derecha
+  margin-top: 20px; // un poco de espacio arriba
+
+  label {
+    font-weight: 600;
+    margin: 4px 0;
+  }
+}

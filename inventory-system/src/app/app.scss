@@ -1,0 +1,22 @@
+.navbar {
+  background-color: #b811b8;
+  color: white;
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nav-links a {
+  color: white;
+  text-decoration: none;
+  margin-left: 1rem;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.main-content {
+  padding: 2rem;
+}

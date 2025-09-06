@@ -1,0 +1,214 @@
+<div>
+  @if (messages) {
+  <p-message [severity]="messages.severity" [text]="messages.detail" [closable]="true" [life]="5000">
+  </p-message>
+  }
+</div>
+
+
+
+<div class="form-container">
+
+
+  <p-card [header]="formTitle">
+    <form (ngSubmit)="onSubmit()" #productForm="ngForm">
+      <div class="form-row">
+        <p-button label="Unidad" variant="text" [raised]="true" (onClick)="setUnit(true)"></p-button>
+        <p-button label="Paquete" variant="text" [raised]="true" (onClick)="setUnit(false)"></p-button>
+      </div>
+
+
+
+
+
+      <!-- Campo opcional - Código de barras -->
+      <div class="field">
+        <p-floatlabel variant="on">
+          <input pInputText id="barcode" name="barcode" [(ngModel)]="product.barcode" [disabled]="isEditMode" />
+          <label for="barcode">Código de Barras (Opcional)</label>
+        </p-floatlabel>
+      </div>
+
+      <!-- Campo requerido - Nombre del producto -->
+      <div class="field">
+        <p-floatlabel variant="on">
+          <input id="name" name="name" pInputText [(ngModel)]="product.name" required #nameField="ngModel" />
+          <label for="name">
+            Nombre del Producto
+            <span class="required-asterisk">*</span>
+          </label>
+        </p-floatlabel>
+
+        @if(nameField.invalid && nameField.touched){
+        <small class="p-error">
+          <i class=" pi pi-exclamation-triangle"></i>
+          El nombre del producto es requerido
+        </small>
+        }
+
+      </div>
+
+
+      <!-- Campo requerido - Cantidad -->
+      @if(unit) {
+      <div class="field">
+        <p-floatlabel variant="on">
+          <p-inputnumber inputId="quantity" name="quantity" [(ngModel)]="product.current_quantity" [min]="0"
+            [showButtons]="true" required #quantityField="ngModel" (onInput)="onCantityInput($event)" />
+          <label for="quantity">
+            Cantidad
+            <span class="required-asterisk">*</span>
+          </label>
+        </p-floatlabel>
+
+        @if(quantityField?.invalid && quantityField?.touched){
+        <small class="p-error">
+          <i class="pi pi-exclamation-triangle"></i>
+          La cantidad es requerida y debe ser mayor o igual a 0
+        </small>
+        }
+        <!-- Mensaje de error -->
+
+      </div>
+      }@else {
+      <div class="form-row">
+        <div class="field">
+          <p-floatlabel variant="on">
+            <p-inputnumber inputId="packageUnits" name="packageUnits" [(ngModel)]="packageUnits" [min]="1"
+              [showButtons]="true" required #quantityField="ngModel" />
+            <label for="packageUnits">
+              Unidades por paquete
+              <span class="required-asterisk">*</span>
+            </label>
+          </p-floatlabel>
+        </div>
+        <div class="field">
+          <p-floatlabel variant="on">
+            <p-inputnumber inputId="packageSize" name="packageSize" [(ngModel)]="packageSize" [min]="1"
+              [showButtons]="true" required [class.ng-invalid]="quantityField?.invalid && quantityField?.touched"
+              #quantityField="ngModel" />
+            <label for="packageSize">
+              paquetes
+              <span class="required-asterisk">*</span>
+            </label>
+          </p-floatlabel>
+        </div>
+      </div>
+      }
+
+
+      <!-- Campo requerido - Precio -->
+      <div class="field">
+        <p-floatlabel variant="on">
+          <p-inputnumber inputId="price_sell" name="price_sell" [(ngModel)]="product.price_sell" [min]="0.01"
+            [minFractionDigits]="2" [maxFractionDigits]="2" mode="currency" currency="USD" required
+            #priceSellField="ngModel" />
+          <label for="price">
+            PVP ($)
+            <span class="required-asterisk">*</span>
+          </label>
+        </p-floatlabel>
+        @if(priceSellField?.invalid && priceSellField?.touched){
+        <small class="p-error">
+          <i class="pi pi-exclamation-triangle"></i>
+          El precio es requerido y debe ser mayor a 0
+        </small>
+        }
+        <!-- Mensaje de error -->
+
+      </div>
+      <!-- Campo requerido - Precio -->
+      <div class="form-row">
+        <div class="field">
+
+          <p-floatlabel variant="on">
+            <p-inputnumber inputId="price_buy" name="price_buy" [(ngModel)]="product.price_buy" [min]="0"
+              [minFractionDigits]="4" [maxFractionDigits]="4" mode="currency" currency="USD" required
+              #priceBuyField="ngModel" (onInput)="onPriceBuyInput($event)" />
+            <label for="price">
+              Precio de compra UNIDAD ($)
+              <span class="required-asterisk">*</span>
+            </label>
+          </p-floatlabel>
+
+          @if(priceBuyField?.invalid && priceBuyField?.touched){
+          <small class="p-error">
+            <i class="pi pi-exclamation-triangle"></i>
+            El precio es requerido y debe ser mayor a 0
+          </small>
+          }
+
+          <!-- Mensaje de error -->
+
+        </div>
+
+        <div class="field">
+          <p-floatlabel variant="on">
+            <p-inputnumber inputId="price_total_buy" name="price_total_buy" [(ngModel)]="price_total_buy" [min]="0"
+              [minFractionDigits]="2" [maxFractionDigits]="2" mode="currency" currency="USD" #priceTotalBuy="ngModel"
+              (onInput)="onPriceTotalBuyInput($event)" />
+            <label for="price">
+              Precio de compra TOTAL ($) Sin IVA
+
+            </label>
+          </p-floatlabel>
+
+
+
+
+        </div>
+      </div>
+
+
+
+      <!-- Campo requerido - Categoría + Campo opcional - IVA -->
+      <div class="form-row">
+        <!-- Categoría -->
+        <div class="field">
+          <p-floatlabel variant="on">
+            <p-autocomplete [(ngModel)]="selectedCategory" name="category" [suggestions]="filteredCategories"
+              (completeMethod)="searchCategory($event)" (onSelect)="onCategorySelect($event)" [dropdown]="true"
+              [forceSelection]="true" optionLabel="name" inputId="category" required #categoryField="ngModel">
+            </p-autocomplete>
+            <label for="category">
+              Categoría
+              <span class="required-asterisk">*</span>
+            </label>
+          </p-floatlabel>
+
+          @if(categoryField?.invalid && categoryField?.touched){
+          <small class="p-error">
+            <i class="pi pi-exclamation-triangle"></i>
+            La categoría es requerida
+          </small>
+          }
+          <!-- Mensaje de error -->
+
+        </div>
+
+        <!-- IVA -->
+        <div class="field-checkbox">
+          <p-checkbox inputId="iva" name="is_iva" [(ngModel)]="product.is_iva" [binary]="true" />
+          <label for="iva">IVA</label>
+        </div>
+      </div>
+
+
+
+
+
+
+
+
+      <div class="form-buttons">
+        <p-button [label]="isEditMode ? 'Actualizar Producto' : 'Añadir Producto'" type="submit"
+          [disabled]="!productForm.valid && !saving">
+        </p-button>
+
+        <p-button label="Cancel" severity="secondary" type="button" (onClick)="cancel()">
+        </p-button>
+      </div>
+
+    </form>
+  </p-card>
+</div>
