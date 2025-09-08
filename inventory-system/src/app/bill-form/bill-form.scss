@@ -42,3 +42,26 @@
     margin: 4px 0;
   }
 }
+
+.factura-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center; // centra horizontal
+  text-align: center; // centra el texto (para el título)
+
+  .factura-title {
+    margin-bottom: 1.5rem;
+  }
+
+  .factura-form {
+    width: 60%;
+    display: flex;
+    justify-content: space-evenly; // distribuye campos uniformemente
+    gap: 1rem; // separación entre inputs
+    flex-wrap: wrap; // si se achica la pantalla, que los inputs bajen
+  }
+}
+
+.card {
+  margin: 3rem;
+}

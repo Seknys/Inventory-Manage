@@ -2,20 +2,23 @@
     <p-button [raised]="true" label="Crear Nuevo Producto" icon="pi pi-plus" (onClick)="newProduct()" variant="text" />
 
 </p-buttongroup> -->
-<div>
-    <h1>Nueva factura </h1>
-    <p-floatlabel variant="on">
-        <p-datepicker name="date-bill" [(ngModel)]="dateObj" [maxDate]="maxDate" [iconDisplay]="'input'"
-            [showIcon]="true" inputId="date-bill" appendTo="body" />
-        <label for="date-bill">Fecha (Opcional)</label>
-    </p-floatlabel>
+<div class="factura-container">
+    <h1 class="factura-title">Nueva factura</h1>
 
-    <p-floatlabel variant="on">
-        <input id="supplier" name="supplier" pInputText [(ngModel)]="supplier" />
-        <label for="supplier">Proveedor (Opcional)</label>
-    </p-floatlabel>
+    <div class="factura-form">
+        <p-floatlabel variant="on">
+            <p-datepicker name="date-bill" [(ngModel)]="dateObj" [maxDate]="maxDate" [iconDisplay]="'input'"
+                [showIcon]="true" inputId="date-bill" appendTo="body" />
+            <label for="date-bill">Fecha (Opcional)</label>
+        </p-floatlabel>
 
+        <p-floatlabel variant="on">
+            <input id="supplier" name="supplier" pInputText [(ngModel)]="supplier" />
+            <label for="supplier">Proveedor (Opcional)</label>
+        </p-floatlabel>
+    </div>
 </div>
+
 
 <div class="card" *ngFor="let linea of lines; let i = index">
     <p-toolbar>
