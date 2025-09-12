@@ -4,7 +4,7 @@ const pool = require('../database');
 
 // GET all products with optional filter
 router.get('/', async (req, res) => {
-  
+
   try {
     const { is_active } = req.query; // could be 'true', 'false', or 'all'
 
@@ -110,7 +110,7 @@ router.get('/:id', async (req, res) => {
 
 // POST /products - create a new product
 router.post('/', async (req, res) => {
-  
+
   const { name, category_id, current_quantity, price_sell, price_buy, is_iva, barcode } = req.body;
 
   if (!name || price_sell === undefined || price_buy === undefined || current_quantity === undefined || is_iva === undefined || category_id === undefined) {
@@ -215,13 +215,19 @@ router.put('/:id', async (req, res) => {
          LIMIT 1`,
         [id]
       );
+      const lastRestockResult = await client.query(`select id from restocks
+where product_id = $1
+order by restock_date desc
+limit 1 `, [id])
+
       const lastPriceBuy = lastPriceResult.rows[0]?.price_buy;
       const lastPriceSell = lastPriceResult.rows[0]?.price_sell;
+      const lastRestock = lastRestockResult.rows[0]?.id
 
       const newPriceBuy = Number(price_buy);
       const newPriceSell = Number(price_sell);
 
-      console.log("NEW PRICE BUY/SELL:", newPriceBuy, newPriceSell);
+      console.log("LAST RESTOCK:", lastRestock);
 
       // 🔹 Verificamos si alguno cambió
       const buyChanged = lastPriceBuy === undefined || Number(lastPriceBuy) !== newPriceBuy;
@@ -230,10 +236,10 @@ router.put('/:id', async (req, res) => {
       if (buyChanged || sellChanged) {
         // Insert new prices into history
         const insertPriceQuery = `
-    INSERT INTO product_prices (product_id, price_buy, price_sell)
-    VALUES ($1, $2, $3)   
+    INSERT INTO product_prices (product_id, price_buy, price_sell,restock_id)
+    VALUES ($1, $2, $3,$4)   
   `;
-        await client.query(insertPriceQuery, [id, newPriceBuy, newPriceSell]);
+        await client.query(insertPriceQuery, [id, newPriceBuy, newPriceSell, lastRestock]);
       }
 
 
