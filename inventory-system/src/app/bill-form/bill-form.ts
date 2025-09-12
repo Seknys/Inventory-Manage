@@ -11,7 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { Category, CreateProductOption, Product } from '../models/product.model';
 import { ProductsService } from '../services/inventory/products';
-import { RestockBillTotal, RestockData } from '../models/restock.model';
+import { InvoiceData, RestockBillTotal, RestockData } from '../models/restock.model';
 import { DatePickerModule } from 'primeng/datepicker';
 import { RestocksService } from '../services/inventory/restocks';
 import { RestockFormLine } from '../models/restock.model';
@@ -21,7 +21,7 @@ import { IvaPipe } from '../pipes/iva-pipe';
 import { TagModule } from 'primeng/tag';
 import { CheckboxModule } from 'primeng/checkbox';
 import { catchError, switchMap, tap } from 'rxjs/operators';
-import { EMPTY } from 'rxjs';
+import { EMPTY, BehaviorSubject } from 'rxjs';
 
 
 
@@ -86,7 +86,9 @@ export class BillForm implements OnInit {
     is_selected: false,
     showCreateProduct: false
   }
-  lines: RestockFormLine[] = [{ ...this.initialLine }];
+  private linesSubject = new BehaviorSubject<RestockFormLine[]>([{ ...this.initialLine }]);
+  lines$ = this.linesSubject.asObservable();
+  lines: RestockFormLine[] = [];
   categories: Category[] = [];
   selectedCategory: Category | null = null;
   filteredCategories: Category[] = [];
@@ -117,9 +119,9 @@ export class BillForm implements OnInit {
     this.loadProducts();
     this.loadCategories();
     this.restockStateService.lines$.subscribe(lines => {
-      if (lines.length > 0) {
-        this.lines = lines;
-      }
+      console.log("NGONINIT LINES:", lines)
+      this.lines = lines;
+      this.calculateBillPrices(lines);
     });
     this.maxDate = new Date();
 
@@ -129,6 +131,8 @@ export class BillForm implements OnInit {
 
     this.productService.getProducts().subscribe({
       next: (products) => {
+
+
         this.products = products;
       },
       error: (error) => {
@@ -137,7 +141,7 @@ export class BillForm implements OnInit {
 
       }
     });
-    console.log("INITIAL  LINE ON LOAD PRODUCTS: ", this.initialLine)
+
   }
   loadCategories(): void {
     //Implement category loading if needed
@@ -194,43 +198,64 @@ export class BillForm implements OnInit {
     const query = (event.query || '').trim().toLowerCase();
 
     if (!query) {
-      // Si el usuario no escribió nada, mostramos todos los productos no seleccionados
+      // Si no hay texto, mostramos todos los productos no seleccionados
       this.filteredProducts = this.products.filter(p =>
         !this.lines.some(line => line.product_id === p.id)
       );
       return;
     }
 
-    // Productos que coinciden con el query
+    // Filtrar coincidencias
     const filteredExisting = this.products.filter(p =>
       p.name.toLowerCase().includes(query)
     );
 
-    // Productos ya seleccionados
-    const alreadySelected = filteredExisting.filter(p =>
-      this.lines.some(line => line.product_id === p.id)
-    );
+    // // Productos ya seleccionados
+    // const alreadySelected = filteredExisting.filter(p =>
+    //   this.lines.some(line => line.product_id === p.id)
+    // );
 
-    // Productos válidos para mostrar
+    // // Lista base de sugerencias
+    // this.filteredProducts = filteredExisting.filter(p =>
+    //   !alreadySelected.includes(p)
+    // );
+    // Excluir ya seleccionados
     this.filteredProducts = filteredExisting.filter(p =>
-      !alreadySelected.includes(p)
+      !this.lines.some(line => line.product_id === p.id)
     );
 
-    // Verificar si hay coincidencia exacta
-    const exactMatch = this.products.some(p => p.name.toLowerCase() === query);
+    // Verificar si hay coincidencia exacta en todos los productos
+    //   const exactMatchProduct = this.products.find(p => p.name.toLowerCase() === query);
 
-    // Caso 1: Mostrar "Crear ..." siempre que no haya coincidencia exacta
-    if (!exactMatch) {
-      this.filteredProducts.push({
-        ...this.initialNewProduct,
-        name: `➕ Crear "${event.query}"`,
-        nameAux: event.query,
-        isCreateOption: true
-      });
-    }
+    //   if (exactMatchProduct) {
+    //     // Caso: coincidencia exacta
+    //     if (this.lines.some(line => line.product_id === exactMatchProduct.id)) {
+    //       // Ya está seleccionado → mostrar aviso
+    //       this.filteredProducts.push({
+    //         ...this.initialNewProduct,
+    //         name: `⚠ Producto ya seleccionado`,
+    //         isSelectedNotice: true
+    //       });
+    //     }
+    //     // Si hay exact match pero no está seleccionado, no hacemos nada extra
+    //   } else {
+    //     // Caso: no hay coincidencia exacta → ofrecer crear
+    //     this.filteredProducts.push({
+    //       ...this.initialNewProduct,
+    //       name: `➕ Crear "${event.query}"`,
+    //       nameAux: event.query,
+    //       isCreateOption: true
+    //     });
+    //   }
+    // }
+    // Verificar coincidencia exacta
+    const exactMatchProduct = this.products.find(p => p.name.toLowerCase() === query);
+    const isAlreadySelected = exactMatchProduct
+      ? this.lines.some(line => line.product_id === exactMatchProduct.id)
+      : false;
 
-    // Caso 2: Si hay coincidencia exacta y el producto ya fue seleccionado => aviso
-    if (exactMatch && alreadySelected.length > 0) {
+    if (exactMatchProduct && isAlreadySelected) {
+      // Ya seleccionado → mostrar aviso
       this.filteredProducts.push({
         ...this.initialNewProduct,
         name: `⚠ Producto ya seleccionado`,
@@ -238,8 +263,8 @@ export class BillForm implements OnInit {
       });
     }
 
-    // Caso 3: Si no hubo coincidencias → igual ofrecer "Crear ..."
-    if (filteredExisting.length === 0) {
+    if (!exactMatchProduct) {
+      // No hay coincidencia exacta → ofrecer crear
       this.filteredProducts.push({
         ...this.initialNewProduct,
         name: `➕ Crear "${event.query}"`,
@@ -247,13 +272,11 @@ export class BillForm implements OnInit {
         isCreateOption: true
       });
     }
-
-
-
   }
 
 
 
+  // TRY THIS 
 
   onProductSelect(event: AutoCompleteSelectEvent, index: number): void {
 
@@ -265,167 +288,205 @@ export class BillForm implements OnInit {
 
     }
     if (event.value.isSelectedNotice) {
+      //  this.lines[index].name = ''; // limpia el input
       console.log("CLEAR??")
       return
     }
     const priceBuy = Number(event.value.price_buy) || 0;
     const priceSell = Number(event.value.price_sell) || 0;
 
-    this.lines[index] = {
+    // this.lines[index] = {
+    //   product_id: event.value.id,
+    //   quantity: 1,
+    //   unit_cost: priceBuy,
+    //   unit_price: priceSell,
+
+    //   date: null,
+    //   name: event.value.name,
+    //   is_unit: true,
+
+    //   total_cost: priceBuy,
+    //   is_selected: true,
+    //   is_iva: event.value.is_iva,
+    //   showCreateProduct: false
+    // };
+    this.restockStateService.updateLine(index, {
       product_id: event.value.id,
       quantity: 1,
       unit_cost: priceBuy,
       unit_price: priceSell,
-
       date: null,
       name: event.value.name,
       is_unit: true,
-
       total_cost: priceBuy,
       is_selected: true,
       is_iva: event.value.is_iva,
       showCreateProduct: false
-    };
+    });
 
 
 
 
-    this.calculateBillPrices();
+
+
+
+
 
 
 
   }
 
 
+  // updateCosts(
+  //   fieldChanged: 'C' | 'PU' | 'PT',
+  //   event: any, // USE THE REAL INTERFACE
+  //   isNew: boolean,
+  //   index?: number,
+
+  // ): void {
+  //   let value: number = event.value;
+
+
+  //   if (value == null) return;
+  //   const target: Product | RestockFormLine = isNew
+  //     ? this.newProductCreated
+  //     : this.lines[index!];
+
+
+  //   let quantity: number;
+  //   let unitCost: number;
+  //   let totalCost: number = target.total_cost ?? 0;
+
+  //   if (isProduct(target)) {
+  //     // --- Caso Product ---
+  //     quantity = target.current_quantity;
+  //     unitCost = target.price_buy;
+
+  //     switch (fieldChanged) {
+  //       case 'C':
+  //         target.current_quantity = value;
+  //         quantity = value;
+  //         if (unitCost > 0) target.total_cost = quantity * unitCost;
+  //         break;
+
+  //       case 'PU':
+  //         target.price_buy = value;
+  //         unitCost = value;
+  //         if (quantity > 0) target.total_cost = quantity * unitCost;
+  //         break;
+
+  //       case 'PT':
+  //         target.total_cost = value;
+  //         if (quantity > 0) target.price_buy = value / quantity;
+  //         break;
+  //     }
+
+  //   } else if (isRestockLine(target)) {
+  //     // --- Caso RestockFormLine ---
+  //     quantity = target.quantity;
+  //     unitCost = target.unit_cost;
+
+  //     switch (fieldChanged) {
+  //       case 'C':
+  //         target.quantity = value;
+  //         quantity = value;
+  //         if (unitCost > 0) target.total_cost = quantity * unitCost;
+  //         break;
+
+  //       case 'PU':
+  //         target.unit_cost = value;
+  //         unitCost = value;
+  //         if (quantity > 0) target.total_cost = quantity * unitCost;
+  //         break;
+
+  //       case 'PT':
+  //         target.total_cost = value;
+  //         if (quantity > 0) target.unit_cost = value / quantity;
+  //         break;
+  //     }
+  //   }
+  //   this.calculateBillPrices();
+  // }
+
+
+
+  /////
   updateCosts(
     fieldChanged: 'C' | 'PU' | 'PT',
-    event: any, // USE THE REAL INTERFACE
+    event: any, // el evento del input
     isNew: boolean,
-    index?: number,
-
+    index?: number
   ): void {
-    let value: number = event.value;
 
+    const value = Number(event.value);
+    if (isNaN(value)) return;
 
-    if (value == null) return;
     const target: Product | RestockFormLine = isNew
       ? this.newProductCreated
       : this.lines[index!];
 
+    if (!target) return;
 
     let quantity: number;
     let unitCost: number;
-    let totalCost: number = target.total_cost ?? 0;
 
     if (isProduct(target)) {
-      // --- Caso Product ---
       quantity = target.current_quantity;
       unitCost = target.price_buy;
-
-      switch (fieldChanged) {
-        case 'C':
-          target.current_quantity = value;
-          quantity = value;
-          if (unitCost > 0) target.total_cost = quantity * unitCost;
-          break;
-
-        case 'PU':
-          target.price_buy = value;
-          unitCost = value;
-          if (quantity > 0) target.total_cost = quantity * unitCost;
-          break;
-
-        case 'PT':
-          target.total_cost = value;
-          if (quantity > 0) target.price_buy = value / quantity;
-          break;
-      }
-
-    } else if (isRestockLine(target)) {
-      // --- Caso RestockFormLine ---
+    } else {
       quantity = target.quantity;
       unitCost = target.unit_cost;
-
-      switch (fieldChanged) {
-        case 'C':
-          target.quantity = value;
-          quantity = value;
-          if (unitCost > 0) target.total_cost = quantity * unitCost;
-          break;
-
-        case 'PU':
-          target.unit_cost = value;
-          unitCost = value;
-          if (quantity > 0) target.total_cost = quantity * unitCost;
-          break;
-
-        case 'PT':
-          target.total_cost = value;
-          if (quantity > 0) target.unit_cost = value / quantity;
-          break;
-      }
     }
-    this.calculateBillPrices();
+
+    switch (fieldChanged) {
+      case 'C':
+        if (isProduct(target)) target.current_quantity = value;
+        else target.quantity = value;
+        quantity = value;
+        if (unitCost > 0) target.total_cost = quantity * unitCost;
+        break;
+
+      case 'PU':
+        if (isProduct(target)) target.price_buy = value;
+        else target.unit_cost = value;
+
+        unitCost = value;
+        if (quantity > 0) target.total_cost = quantity * unitCost;
+        break;
+
+      case 'PT':
+        target.total_cost = value;
+        if (quantity > 0) {
+          if (isProduct(target)) target.price_buy = value / quantity;
+          else target.unit_cost = value / quantity;
+        }
+        break;
+    }
+
+
+
+    // Si es una línea de restock, actualizar el estado en el service
+    if (!isNew) {
+      this.restockStateService.setLines(this.lines);
+    }
   }
-
-
-
 
   setUnit(value: boolean, index: number): void {
-    this.lines[index].is_unit = value;
+    this.restockStateService.updateLine(index, { is_unit: value })
   }
+  /////
   addLine(index?: number, line?: RestockFormLine): void {
-    console.log("BEFORE ADDLINE: ", this.lines)
-
-    if (index != null) {
-      // esto cubre undefined y null
-      console.log("INDEX: ", index);
-      this.lines[index].is_selected = false;
-    }
-
-
-    if (line) {
-
-      this.lines.push(line)
-
-    } else {
-      const newLine: RestockFormLine = { ...this.initialLine };
-
-      this.lines.push(newLine);
-    }
-
-
-    console.log("AFTERLINES : ", this.lines)
-    this.calculateBillPrices();
-
-
-
+    this.restockStateService.addLine(line, index)
+    console.log("LINES ADD: ", this.lines)
   }
 
 
-
+  // 
 
   deleteLinea(index: number, line?: RestockFormLine): void {
-
-
-    // 1. Eliminar sin mutar el array original
-    this.lines = this.lines.filter((_, i) => i !== index);
-
-    // 2. Si ya no quedan líneas, resetear
-    if (this.lines.length === 0) {
-      this.resetLines(line);
-    }
-
-    // 3. Actualizar el estado centralizado
-    this.restockStateService.setLines(this.lines);
-    this.calculateBillPrices();
+    this.restockStateService.deleteLine(index, line)
   }
 
-  private resetLines(line?: RestockFormLine): void {
-    // Siempre crear un nuevo objeto para no mutar referencias
-    this.lines = [line ? { ...line } : { ...this.initialLine }];
-
-  }
 
   //NEW PRODUCT 
   onEnterCreate(name: any, i: number): void {
@@ -462,7 +523,6 @@ export class BillForm implements OnInit {
               name: res.name,
               is_unit: true,
               is_iva: res.is_iva,
-
               is_selected: true,
               showCreateProduct: false,
               unit_cost: res.price_buy,
@@ -477,14 +537,10 @@ export class BillForm implements OnInit {
             if (index === 0) {
               this.addLine()
             } else {
-              console.log("SHOULD ADD THE LINE?????")
               this.addLine(undefined, newLine);
               this.addLine();
             }
-
             this.selectedCategory = null
-            this.calculateBillPrices();
-
 
           })
         );
@@ -498,21 +554,18 @@ export class BillForm implements OnInit {
         return EMPTY; // corta la cadena y evita otro subscribe
       })
     ).subscribe();
-    this.calculateBillPrices();
+
   }
 
 
 
   onCreateNewProduct(name: any, i: number): void {
-    this.lines[i].showCreateProduct = true
-    this.lines[i].name = name
-
+    this.restockStateService.updateLine(i, { showCreateProduct: true, name });
     this.newProductCreated.name = name
-    console.log("Crear nuevo producto con nombre:", name);
   }
 
   onSubmit(): void {
-    const data: RestockData[] = this.lines
+    const restocks: RestockData[] = this.lines
       .filter(res => res.product_id !== "")
       .map((res: RestockFormLine) => {
         return {
@@ -526,53 +579,59 @@ export class BillForm implements OnInit {
       });
 
 
+    if (restocks.length !== 0) {
+      // const invoiceData: InvoiceData = {
+      //   date: this.dateObj.toISOString(),  // fecha principal de la factura
+      //   supplier: this.supplier,                          // supplier general, si aplica
+      //   notes: this.supplier,                             // por ahora usamos el mismo valor que supplier
+      //   restocks,
+      //   subtotal: this.billPrices.subtotal,
+      //   iva: this.billPrices.iva,
+      //   total: this.billPrices.total
+      // };
 
-
-
-    if (data.length !== 0) {
-      console.log("SUBMIT DATA; ", data)
-      data.forEach((restock: RestockData) => {
-        this.restockService.createRestock(restock).subscribe({
-          next: (response) => {
-            console.log('Restock creado con éxito:', response);
-
-          },
-          error: (err) => {
-            console.error('Error al crear restock:', err);
-          }
-        });
+      const invoiceData: InvoiceData = {
+        date: this.dateObj.toISOString(),  // fecha principal de la factura
+        supplier: this.supplier,                          // supplier general, si aplica
+        notes: this.supplier,                             // por ahora usamos el mismo valor que supplier
+        restocks,
+        ...this.billPrices
+      };
+      console.log("Datos a enviar a API:", invoiceData);
+      this.restockService.createInvoice(invoiceData).subscribe({
+        next: (response) => {
+          console.log("✅ Datos enviados correctamente:", response);
+        },
+        error: (err) => {
+          console.error("❌ Error al enviar los datos:", err);
+        }
       });
-      this.lines = [{ ...this.initialLine }];
+
 
     }
-
-    // Enviar cada restock a la API
-
 
 
   }
 
   onCancel(): void {
     this.restockStateService.clearLines();
-    this.lines = [{ ...this.initialLine }];
-
-
+    this.addLine();
   }
 
-  private calculateBillPrices(): void {
+  // Modificamos la función para recibir las líneas actuales
+  private calculateBillPrices(lines: RestockFormLine[]): void {
     let subtotal = 0;
     let iva = 0;
 
-    this.lines.forEach(line => {
-      //console.log("LINE: ", line)
-      if (line.is_selected) {
+    lines.forEach((line, index) => {
+      if (line.product_id) {
 
         subtotal += line.total_cost;
 
-        // usando tu pipe
         const ivaPipe = new IvaPipe();
         const totalConIva = ivaPipe.transform(line.total_cost, line.is_iva);
-        iva += totalConIva - line.total_cost; // solo la parte del IVA
+        iva += totalConIva - line.total_cost;
+        console.log("IVA: ", iva)
       }
     });
 
@@ -582,8 +641,6 @@ export class BillForm implements OnInit {
       total: subtotal + iva
     };
 
-    //console.log('BILL PRICES:', this.billPrices);
-    //console.log('TIPOS:', typeof this.billPrices.subtotal, typeof this.billPrices.iva, typeof this.billPrices.total);
 
   }
 
@@ -598,6 +655,3 @@ function isProduct(obj: Product | RestockFormLine): obj is Product {
   return (obj as Product).current_quantity !== undefined;
 }
 
-function isRestockLine(obj: Product | RestockFormLine): obj is RestockFormLine {
-  return (obj as RestockFormLine).quantity !== undefined;
-}

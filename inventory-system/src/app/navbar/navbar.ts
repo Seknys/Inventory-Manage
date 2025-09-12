@@ -3,39 +3,51 @@ import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenubarModule } from 'primeng/menubar';
 import { MenuItem } from 'primeng/api';
+import { TabsModule } from 'primeng/tabs';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [MenubarModule],
+  imports: [MenubarModule, TabsModule, RouterModule],
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss'
 })
 export class Navbar implements OnInit {
-  items: MenuItem[] = [];
+  constructor(private router: Router) { }
+  tabs: any = []
+  activeTab: string = '';
+
+
 
   ngOnInit() {
-    this.items = [
+    this.tabs = [
       {
-        label: 'Inicio',
+        route: '/', label: 'Inicio',
         icon: 'pi pi-home',
-        routerLink: '/'
       },
       {
-        label: 'Agregar Producto',
+        route: '/add-product', label: 'Agregar Producto',
         icon: 'pi pi-plus-circle',
-        routerLink: '/add-product'
       },
       {
-        label: 'Analiticas y Reportes',
+        route: '/charts', label: 'Analiticas y Reportes',
         icon: 'pi pi-chart-bar',
-        routerLink: '/charts'
       },
       {
-        label: 'Añadir Factura',
+        route: '/bill-form', label: 'Añadir Factura',
         icon: 'pi pi-dollar',
-        routerLink: '/bill-form'
-      },
-
+      }
     ];
+    console.log("INIT NAVBAR")
+    // actualizar cuando cambia la ruta
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationEnd) {
+        console.log("this.router.url", this.router.url)
+        this.activeTab = this.router.url;
+      }
+    });
+
+    // inicializar con la ruta actual al cargar
+    this.activeTab = this.router.url;
   }
 }

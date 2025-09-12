@@ -22,9 +22,13 @@ export interface SuccessRestockResponse {
     restock: RestockData;
     product: Product
 }
+export interface SuccessInvoiceResponse {
+    message: string;
+    invoice: InvoiceData;
+}
 export interface RestockFormLine extends RestockData {
     is_unit: boolean;
-    dateObj?: Date ;
+    dateObj?: Date;
     total_cost: number;
     is_selected: boolean
     is_iva: boolean
@@ -35,4 +39,10 @@ export interface RestockBillTotal {
     subtotal: number,
     iva: number,
     total: number
+}
+export interface InvoiceData extends RestockBillTotal {
+    date: string | null;
+    supplier: string | null;
+    notes: string | null;
+    restocks: RestockData[]
 }

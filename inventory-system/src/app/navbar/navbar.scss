@@ -2,4 +2,8 @@
   font-size: 1.8rem;
   font-weight: bold;
   color: #ec21db;
+  padding: 0 1rem;
+}
+::ng-deep .p-menubar {
+  padding: 0 !important; // quita el padding global
 }

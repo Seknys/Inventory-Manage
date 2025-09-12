@@ -102,7 +102,7 @@ router.post('/', async (req, res) => {
 
 // POST /invoices - create invoice with multiple restocks
 router.post('/invoices', async (req, res) => {
-  const { supplier, subtotal, tax, total, notes, date, restocks } = req.body;
+  const { supplier, subtotal, iva, total, notes, date, restocks } = req.body;
 
   if (!supplier || !subtotal || !total || !Array.isArray(restocks) || restocks.length === 0) {
     return res.status(400).json({ error: 'Missing required fields or restock list' });
@@ -123,7 +123,7 @@ router.post('/invoices', async (req, res) => {
       supplier,
       date || new Date(),
       subtotal,
-      tax,
+      iva,
       total,
       notes
     ]);

@@ -12,14 +12,14 @@ app.use(express.json());
 // Import routes
 const productRoutes = require('./routes/products');
 const restockRoutes = require('./routes/restocks');
-const analyticsRoutes = require('./routes/analytics');
+const summaryRoutes = require('./routes/analytics/summary');
 const barcodeSearchRoutes = require('./routes/barcodesearch');
 const cagetoryRoutes = require('./routes/category');
 
 // Use routes
 app.use('/api/products', productRoutes);
 app.use('/api/restocks', restockRoutes);
-app.use('/api/analytics', analyticsRoutes);
+app.use('/api/analytics-summary', summaryRoutes);
 app.use('/api/barcode-search', barcodeSearchRoutes);
 app.use('/api/categories', cagetoryRoutes);
 
