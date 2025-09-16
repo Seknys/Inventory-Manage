@@ -11,6 +11,7 @@ export interface ProductReport {
   name: string;      // nombre del producto
   productRestocks: ProductRestock[] | null;
   investment?: number
+  profit?:number
 
   // Nota: si no usas excludeEmpty=true, esto puede venir como null
 }
