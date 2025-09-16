@@ -31,9 +31,9 @@ router.post('/', async (req, res) => {
     // 2. Insert stock movement
     const insertMovementQuery = `
       INSERT INTO stock_movements (product_id, movement_type, quantity, reason, movement_date,restock_id)
-      VALUES ($1, 'IN', $2, $3,$4,$5)
+      VALUES ($1, 'IN', $2, $3,NOW(),$4)
     `;
-    await client.query(insertMovementQuery, [product_id, quantity, reason || (`restock from ${supplier || 'unknown supplier'}`), date, restock.id]);
+    await client.query(insertMovementQuery, [product_id, quantity, reason || (`restock from ${supplier || 'unknown supplier'}`), restock.id]);
 
     // 3. Update current_quantity in products
     const updateProductQuery = `
@@ -104,7 +104,8 @@ router.post('/', async (req, res) => {
 router.post('/invoices', async (req, res) => {
   const { supplier, subtotal, iva, total, notes, date, restocks } = req.body;
 
-  if (!supplier || !subtotal || !total || !Array.isArray(restocks) || restocks.length === 0) {
+
+  if ( !subtotal || !total || !Array.isArray(restocks) || restocks.length === 0) {
     return res.status(400).json({ error: 'Missing required fields or restock list' });
   }
 
@@ -169,14 +170,13 @@ router.post('/invoices', async (req, res) => {
 
       // 2.3 Insert stock movement
       const insertMovementQuery = `
-        INSERT INTO stock_movements (product_id, movement_type, quantity, reason, movement_date, restock_id)
-        VALUES ($1, 'IN', $2, $3, $4, $5)
+        INSERT INTO stock_movements (product_id, movement_type, quantity, reason, restock_id)
+        VALUES ($1, 'IN', $2, $3, $4)
       `;
       await client.query(insertMovementQuery, [
         product_id,
         quantity,
         reason || `Restock from invoice #${invoice.id}`,
-        date || new Date(),
         restock.id
       ]);
 

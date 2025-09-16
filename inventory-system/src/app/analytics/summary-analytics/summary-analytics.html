@@ -1,0 +1,24 @@
+<div>
+    <p-floatlabel variant="on">
+        <p-datepicker name="date-bill" [(ngModel)]="dateObj" [maxDate]="maxDate" [iconDisplay]="'input'"
+            [showIcon]="true" inputId="date-bill" appendTo="body" />
+        <label for="date-bill">Fecha (Opcional)</label>
+    </p-floatlabel>
+</div>
+
+<p-table [columns]="cols" [value]="summaryProducts" [tableStyle]="{ 'min-width': '50rem' }">
+    <ng-template #header let-columns>
+        <tr>
+            <th *ngFor="let col of columns">
+                {{ col.header }}
+            </th>
+        </tr>
+    </ng-template>
+    <ng-template #body let-rowData let-columns="columns">
+        <tr>
+            <td *ngFor="let col of columns">
+                {{ rowData[col.field] }}
+            </td>
+        </tr>
+    </ng-template>
+</p-table>

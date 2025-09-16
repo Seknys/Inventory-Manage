@@ -205,6 +205,11 @@ router.put('/:id', async (req, res) => {
        WHERE id = $5`,
       [name, category_id, is_iva, min_stock_level, id]
     );
+    const lastRestockResult = await client.query(`select id from restocks
+where product_id = $1
+order by id desc
+limit 1 `, [id])
+    const lastRestock = lastRestockResult.rows[0]?.id
 
     // 3. Handle price update
     if (price_sell !== undefined && price_buy !== undefined) {
@@ -215,19 +220,16 @@ router.put('/:id', async (req, res) => {
          LIMIT 1`,
         [id]
       );
-      const lastRestockResult = await client.query(`select id from restocks
-where product_id = $1
-order by restock_date desc
-limit 1 `, [id])
+
 
       const lastPriceBuy = lastPriceResult.rows[0]?.price_buy;
       const lastPriceSell = lastPriceResult.rows[0]?.price_sell;
-      const lastRestock = lastRestockResult.rows[0]?.id
+
 
       const newPriceBuy = Number(price_buy);
       const newPriceSell = Number(price_sell);
 
-      console.log("LAST RESTOCK:", lastRestock);
+      
 
       // 🔹 Verificamos si alguno cambió
       const buyChanged = lastPriceBuy === undefined || Number(lastPriceBuy) !== newPriceBuy;
@@ -259,9 +261,9 @@ limit 1 `, [id])
       );
 
       await client.query(
-        `INSERT INTO stock_movements (product_id, movement_type, quantity, reason)
-     VALUES ($1, 'ADJUST', $2, $3)`,
-        [id, diff, `manual adjustment from ${oldQuantity} to ${current_quantity}`]
+        `INSERT INTO stock_movements (product_id, movement_type, quantity, reason,restock_id)
+     VALUES ($1, 'ADJUST', $2, $3,$4)`,
+        [id, diff, `manual adjustment from ${oldQuantity} to ${current_quantity}`, lastRestock]
       );
     }
 
@@ -360,8 +362,8 @@ router.post('/sales', async (req, res) => {
     // 4. Insert into stock_movements
     const movementResult = await client.query(
       `INSERT INTO stock_movements (product_id, movement_type, quantity, reason,movement_date)
-       VALUES ($1, 'OUT', $2, 'sale',$3) RETURNING *`,
-      [product_id, quantity, date_added]
+       VALUES ($1, 'OUT', $2, 'sale',NOW()) RETURNING *`,
+      [product_id, quantity]
     );
 
     await client.query('COMMIT');

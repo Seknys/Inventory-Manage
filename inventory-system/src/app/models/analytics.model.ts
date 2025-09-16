@@ -9,18 +9,22 @@ export interface ReportResponse {
 export interface ProductReport {
   id: string;        // uuid del producto
   name: string;      // nombre del producto
-  productRestocks: ProductRestock[] | null; 
+  productRestocks: ProductRestock[] | null;
+  investment?: number
+
   // Nota: si no usas excludeEmpty=true, esto puede venir como null
 }
 
 export interface ProductRestock {
   restock_id: number | null;         // id del restock o null (ajustes iniciales)
-  quantity: number | null;           // cantidad tomada del restock o movement
-  unit_cost: string | null;          // numeric en Postgres llega como string
+  restock_quantity: number | null;           // cantidad tomada del restock o movement
+  price_buy: string | null;
+  price_sell: string | null;        // numeric en Postgres llega como string
   restock_date: string | null;       // ISO string
   movement_id: number;               // id del movimiento
   movement_type: string;             // tipo de movimiento (ej. "IN", "OUT", "ADJUST")
   movement_quantity: number;         // cantidad del movimiento
   reason: string | null;             // texto explicativo
-  movement_date: string;             // fecha principal (nunca null)
+  movement_date: string;
+  // fecha principal (nunca null)
 }

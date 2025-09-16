@@ -24,19 +24,47 @@ router.get('/', async (req, res) => {
           'productRestocks', (
             SELECT json_agg(
               json_build_object(
-                'restock_id', r.id,
-                'quantity', COALESCE(r.quantity, sm.quantity),
-                'unit_cost', r.unit_cost,
-                'restock_date', r.restock_date,
                 'movement_id', sm.id,
                 'movement_type', sm.movement_type,
                 'movement_quantity', sm.quantity,
                 'reason', sm.reason,
-                'movement_date', sm.movement_date
+                'movement_date', sm.movement_date,
+                'restock_id', r.id,
+                'restock_quantity', r.quantity,
+                'price_buy', prices.price_buy,
+                'price_sell', prices.price_sell,
+                'restock_date', r.restock_date
               ) ORDER BY sm.movement_date
             )
             FROM stock_movements sm
             LEFT JOIN restocks r ON sm.restock_id = r.id
+            LEFT JOIN LATERAL (
+              SELECT
+                COALESCE(
+                  (SELECT pp.price_buy
+                   FROM product_prices pp
+                   WHERE pp.restock_id = r.id
+                   ORDER BY pp.valid_from DESC
+                   LIMIT 1),
+                  (SELECT pp.price_buy
+                   FROM product_prices pp
+                   WHERE pp.product_id = p.id
+                   ORDER BY pp.valid_from ASC
+                   LIMIT 1)
+                ) AS price_buy,
+                COALESCE(
+                  (SELECT pp.price_sell
+                   FROM product_prices pp
+                   WHERE pp.restock_id = r.id
+                   ORDER BY pp.valid_from DESC
+                   LIMIT 1),
+                  (SELECT pp.price_sell
+                   FROM product_prices pp
+                   WHERE pp.product_id = p.id
+                   ORDER BY pp.valid_from ASC
+                   LIMIT 1)
+                ) AS price_sell
+            ) prices ON TRUE
             WHERE sm.product_id = p.id
               AND sm.movement_date BETWEEN $1::timestamp AND $2::timestamp
           )
@@ -51,9 +79,10 @@ router.get('/', async (req, res) => {
       ) sub;
     `;
 
-    const { rows } = await pool.query(query, [dateMin, dateMax]);
+    const values = [dateMin, dateMax];
 
-    // Si no hay fila (ej. no products activos), devolver estructura vacía
+    const { rows } = await pool.query(query, values);
+
     if (!rows || rows.length === 0 || !rows[0].report) {
       return res.json({
         dateMin,
@@ -65,6 +94,7 @@ router.get('/', async (req, res) => {
     res.json(rows[0].report);
   } catch (err) {
     console.error('Error generating report:', err.message);
+    console.error('Query failed. Params:', { dateMin, dateMax });
     res.status(500).json({ error: 'Internal server error' });
   }
 });

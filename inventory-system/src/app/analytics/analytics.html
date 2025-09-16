@@ -1,4 +1,4 @@
-<div class="card">
+<!-- <div class="card">
     <p-tabs value="/dashboard">
         <p-tablist>
             @for(tab of tabs; track tab.route){
@@ -9,5 +9,35 @@
             }
         </p-tablist>
     </p-tabs>
-    <!--<router-outlet></router-outlet>-->
+
+</div> -->
+<div class="card">
+    <p-tabs [(value)]="activeTab" (onChange)="onTabChange($event)">
+        <p-tablist>
+            @for(tab of tabs; track tab.route){
+            <p-tab [value]="tab.route" class="flex items-center !gap-2 text-inherit">
+                <i [class]="tab.icon"></i>
+                <span>{{ tab.label }}</span>
+            </p-tab>
+            }
+        </p-tablist>
+    </p-tabs>
+
+    <div class="mt-4">
+        @if(activeTab === 'dashboard'){
+        <ng-container>
+            <app-summary-analytics></app-summary-analytics>
+        </ng-container>
+        }
+
+        <!-- <ng-container *ngIf="activeTab === 'transactions'">
+            <app-transactions></app-transactions>
+        </ng-container>
+        <ng-container *ngIf="activeTab === 'products'">
+            <app-products></app-products>
+        </ng-container>
+        <ng-container *ngIf="activeTab === 'messages'">
+            <app-messages></app-messages>
+        </ng-container> -->
+    </div>
 </div>

@@ -7,7 +7,7 @@ import { ReportResponse } from '../../models/analytics.model';
 @Injectable({
   providedIn: 'root'
 })
-export class Analytics {
+export class AnalyticsApi {
   private baseUrl = environment.apiUrl + "/analytics-summary";
 
 
