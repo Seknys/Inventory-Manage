@@ -22,6 +22,10 @@ import { TagModule } from 'primeng/tag';
 import { CheckboxModule } from 'primeng/checkbox';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 import { EMPTY, BehaviorSubject } from 'rxjs';
+import { IvaUtil } from '../../utils/iva.util';
+
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 
 
 
@@ -37,8 +41,9 @@ import { EMPTY, BehaviorSubject } from 'rxjs';
     AutoCompleteModule,
     DatePickerModule,
     ButtonModule,
-    ButtonGroupModule,
-    CommonModule, TagModule, CheckboxModule,],
+    ButtonGroupModule, ToastModule,
+    CommonModule, TagModule, CheckboxModule, IvaPipe],
+  providers: [MessageService],
 
   templateUrl: './bill-form.html',
   styleUrl: './bill-form.scss'
@@ -66,9 +71,6 @@ export class BillForm implements OnInit {
     price_buy: 0,
     is_iva: true,
     total_cost: 0
-
-
-
   }
   newProductCreated: Product = { ...this.initialNewProduct }
   initialLine: RestockFormLine = {
@@ -77,17 +79,14 @@ export class BillForm implements OnInit {
     quantity: 0,
     unit_cost: 0,
     unit_price: 0.01,
-
     name: null,
     date: '',        // el que pide RestockData
     is_unit: true,   // auxiliar
-
     total_cost: 0,
     is_selected: false,
     showCreateProduct: false
   }
-  private linesSubject = new BehaviorSubject<RestockFormLine[]>([{ ...this.initialLine }]);
-  lines$ = this.linesSubject.asObservable();
+
   lines: RestockFormLine[] = [];
   categories: Category[] = [];
   selectedCategory: Category | null = null;
@@ -110,7 +109,8 @@ export class BillForm implements OnInit {
     private productService: ProductsService,
     private restockService: RestocksService,
     private restockStateService: RestockStateService,
-    private router: Router
+
+    private messageService: MessageService
   ) { }
 
 
@@ -119,7 +119,7 @@ export class BillForm implements OnInit {
     this.loadProducts();
     this.loadCategories();
     this.restockStateService.lines$.subscribe(lines => {
-      console.log("NGONINIT LINES:", lines)
+      //console.log("NGONINIT LINES:", lines)
       this.lines = lines;
       this.calculateBillPrices(lines);
     });
@@ -295,21 +295,7 @@ export class BillForm implements OnInit {
     const priceBuy = Number(event.value.price_buy) || 0;
     const priceSell = Number(event.value.price_sell) || 0;
 
-    // this.lines[index] = {
-    //   product_id: event.value.id,
-    //   quantity: 1,
-    //   unit_cost: priceBuy,
-    //   unit_price: priceSell,
 
-    //   date: null,
-    //   name: event.value.name,
-    //   is_unit: true,
-
-    //   total_cost: priceBuy,
-    //   is_selected: true,
-    //   is_iva: event.value.is_iva,
-    //   showCreateProduct: false
-    // };
     this.restockStateService.updateLine(index, {
       product_id: event.value.id,
       quantity: 1,
@@ -318,23 +304,42 @@ export class BillForm implements OnInit {
       date: null,
       name: event.value.name,
       is_unit: true,
-      total_cost: priceBuy,
+      total_cost: Number(priceBuy.toFixed(2)),
       is_selected: true,
       is_iva: event.value.is_iva,
       showCreateProduct: false
     });
+  }
 
+  onPriceBuyChange(valueWithIva: number, isNew: boolean, index?: number): void {
+    console.log("VALUE WITH IVA: ", valueWithIva)
 
+    let normalized: number = 0;
 
+    //const normalized = IvaUtil.removeIva(valueWithIva, this.newProductCreated.is_iva);
 
+    // Ahora en memoria siempre tenemos el valor sin IVA
+    // this.newProductCreated.price_buy = normalized;
+    // console.log("INDEX:?? : ", index)
 
-
-
-
-
-
+    // Recalcular el total usando el valor limpio
+    if (isNew) {
+      normalized = IvaUtil.removeIva(valueWithIva, this.newProductCreated.is_iva);
+      //this.newProductCreated.price_buy = normalized;
+      console.log("NEW PRODUCT PRICE BUY: ", normalized)
+      //this.newProductCreated.total_cost = normalized * this.newProductCreated.current_quantity;
+      // Actualizar la línea en el estado
+      this.updateCosts('PU', { value: normalized }, isNew);
+    } else {
+      const line = this.lines[index!];
+      normalized = IvaUtil.removeIva(valueWithIva, line.is_iva);
+      //line.unit_cost = normalized;
+      // Actualizar la línea en el estado
+      this.updateCosts('PU', { value: normalized }, isNew, index);
+    }
 
   }
+
 
 
   // updateCosts(
@@ -418,6 +423,8 @@ export class BillForm implements OnInit {
     index?: number
   ): void {
 
+
+    //console.log("EVENT : ", event)
     const value = Number(event.value);
     if (isNaN(value)) return;
 
@@ -485,6 +492,7 @@ export class BillForm implements OnInit {
 
   deleteLinea(index: number, line?: RestockFormLine): void {
     this.restockStateService.deleteLine(index, line)
+    this.newProductCreated = { ...this.initialNewProduct }
   }
 
 
@@ -506,16 +514,18 @@ export class BillForm implements OnInit {
     }).pipe(
       switchMap(r => {
         if (!r.id) throw new Error("No se obtuvo el ID del producto creado");
-
-        this.messages = {
+        this.messageService.add({
           severity: 'success',
           summary: 'Éxito',
-          detail: 'Producto creado correctamente'
-        };
+          detail: 'Producto creado correctamente', life: 3000
+        });
+
 
         return this.productService.getProductById(r.id).pipe(
           tap(res => {
             if (!res.id) throw new Error("El producto no se encontró tras crearse");
+
+            const newPriceBuyProduct: number = Number(res.price_buy);
 
             const newLine: RestockFormLine = {
               product_id: res.id,
@@ -528,7 +538,7 @@ export class BillForm implements OnInit {
               unit_cost: res.price_buy,
               unit_price: res.price_sell,
               date: null,
-              total_cost: res.price_buy * quantityAux,
+              total_cost: Number(newPriceBuyProduct.toFixed(2)) * quantityAux,
 
             };
 
@@ -546,11 +556,12 @@ export class BillForm implements OnInit {
         );
       }),
       catchError(err => {
-        this.messages = {
+
+        this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: err?.error?.error || err.message || 'Ocurrió un error inesperado'
-        };
+          detail: err?.error?.error || err.message || 'Ocurrió un error inesperado', life: 3000
+        });
         return EMPTY; // corta la cadena y evita otro subscribe
       })
     ).subscribe();
@@ -574,7 +585,8 @@ export class BillForm implements OnInit {
           unit_cost: res.unit_cost,
           unit_price: res.unit_price,
           supplier: this.supplier,
-          date: this.dateObj.toISOString()
+          date: this.dateObj.toISOString(),
+          is_iva: res.is_iva
         };
       });
 
@@ -597,13 +609,27 @@ export class BillForm implements OnInit {
         restocks,
         ...this.billPrices
       };
-      console.log("Datos a enviar a API:", invoiceData);
+
       this.restockService.createInvoice(invoiceData).subscribe({
         next: (response) => {
-          console.log("✅ Datos enviados correctamente:", response);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Éxito',
+            detail: "Factura guardada correctamente", life: 3000
+          });
+          this.dateObj = new Date()
+          this.supplier = null
+
+          this.onCancel()
         },
         error: (err) => {
-          console.error("❌ Error al enviar los datos:", err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error.error || 'Ocurrió un error inesperado', life: 3000
+          });
+
         }
       });
 
@@ -616,6 +642,7 @@ export class BillForm implements OnInit {
   onCancel(): void {
     this.restockStateService.clearLines();
     this.addLine();
+    this.newProductCreated = { ...this.initialNewProduct }
   }
 
   // Modificamos la función para recibir las líneas actuales
@@ -626,20 +653,23 @@ export class BillForm implements OnInit {
     lines.forEach((line, index) => {
       if (line.product_id) {
 
+
         subtotal += line.total_cost;
 
         const ivaPipe = new IvaPipe();
         const totalConIva = ivaPipe.transform(line.total_cost, line.is_iva);
         iva += totalConIva - line.total_cost;
-        console.log("IVA: ", iva)
+        //console.log("IVA: ", iva)
       }
     });
+
 
     this.billPrices = {
       subtotal,
       iva,
       total: subtotal + iva
     };
+
 
 
   }

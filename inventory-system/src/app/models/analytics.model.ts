@@ -11,7 +11,8 @@ export interface ProductReport {
   name: string;      // nombre del producto
   productRestocks: ProductRestock[] | null;
   investment?: number
-  profit?:number
+  profit?: number
+  is_iva: boolean
 
   // Nota: si no usas excludeEmpty=true, esto puede venir como null
 }
@@ -28,4 +29,10 @@ export interface ProductRestock {
   reason: string | null;             // texto explicativo
   movement_date: string;
   // fecha principal (nunca null)
+}
+
+
+export interface SummaryTotals {
+  investment: number;
+  profit: number;
 }

@@ -8,6 +8,8 @@ export interface RestockData {
     unit_price: number;// Price_sell per unit
     supplier?: string | null;
     date: string | null;
+    is_iva: boolean;
+    total_cost?: number
 }
 export interface StockMovement {
     id: number;

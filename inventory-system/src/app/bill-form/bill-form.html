@@ -2,6 +2,7 @@
     <p-button [raised]="true" label="Crear Nuevo Producto" icon="pi pi-plus" (onClick)="newProduct()" variant="text" />
 
 </p-buttongroup> -->
+<p-toast position="bottom-center" />
 <div class="factura-container">
     <h1 class="factura-title">Nueva factura</h1>
 
@@ -88,6 +89,47 @@
                     </small>
                     }
                 </div>
+
+                <!-- Campo requerido - Precio -->
+                <div class="field">
+                    <p-floatlabel variant="on">
+                        <p-inputnumber inputId="price_total_buy" name="price_total_buy"
+                            [(ngModel)]="newProductCreated.total_cost" [min]="0" [minFractionDigits]="2"
+                            [maxFractionDigits]="2" mode="currency" currency="USD" #priceTotalBuy="ngModel"
+                            (onInput)="updateCosts('PT', $event , true)" />
+                        <label for="price">
+                            Precio de compra TOTAL ($) Sin IVA
+
+                        </label>
+                    </p-floatlabel>
+
+
+
+
+                </div>
+
+                <div class="field">
+
+                    <p-floatlabel variant="on">
+                        <p-inputnumber inputId="price_buy" name="price_buy"
+                            [ngModel]="newProductCreated.price_buy | iva:newProductCreated.is_iva" [min]="0"
+                            [minFractionDigits]="4" [maxFractionDigits]="4" mode="currency" currency="USD" required
+                            #priceBuyField="ngModel" (ngModelChange)="onPriceBuyChange($event,true)" />
+                        <label for="price">
+                            Precio de compra UNIDAD ($)
+                            <span class="required-asterisk">*</span>
+                        </label>
+                    </p-floatlabel>
+
+                    @if(priceBuyField?.invalid && priceBuyField?.touched){
+                    <small class="p-error">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        El precio es requerido y debe ser mayor a 0
+                    </small>
+                    }
+                </div>
+
+
                 <!-- Campo requerido - Precio -->
                 <div class="field">
                     <p-floatlabel variant="on">
@@ -106,44 +148,6 @@
                         El precio es requerido y debe ser mayor a 0
                     </small>
                     }
-                </div>
-                <!-- Campo requerido - Precio -->
-
-                <div class="field">
-
-                    <p-floatlabel variant="on">
-                        <p-inputnumber inputId="price_buy" name="price_buy" [(ngModel)]="newProductCreated.price_buy"
-                            [min]="0" [minFractionDigits]="4" [maxFractionDigits]="4" mode="currency" currency="USD"
-                            required #priceBuyField="ngModel" (onInput)="updateCosts('PU', $event , true)" />
-                        <label for="price">
-                            Precio de compra UNIDAD ($)
-                            <span class="required-asterisk">*</span>
-                        </label>
-                    </p-floatlabel>
-
-                    @if(priceBuyField?.invalid && priceBuyField?.touched){
-                    <small class="p-error">
-                        <i class="pi pi-exclamation-triangle"></i>
-                        El precio es requerido y debe ser mayor a 0
-                    </small>
-                    }
-                </div>
-
-                <div class="field">
-                    <p-floatlabel variant="on">
-                        <p-inputnumber inputId="price_total_buy" name="price_total_buy"
-                            [(ngModel)]="newProductCreated.total_cost" [min]="0" [minFractionDigits]="2"
-                            [maxFractionDigits]="2" mode="currency" currency="USD" #priceTotalBuy="ngModel"
-                            (onInput)="updateCosts('PT', $event , true)" />
-                        <label for="price">
-                            Precio de compra TOTAL ($) Sin IVA
-
-                        </label>
-                    </p-floatlabel>
-
-
-
-
                 </div>
                 <!-- Categoría -->
                 <div class="field">
@@ -180,9 +184,9 @@
                 }
                 @if(linea.product_id ){
                 <div class="field-buttons">
-                    <p-button label="Unidad" variant="outlined" [raised]="true" (onClick)="setUnit(true, i)"></p-button>
+                    <!-- <p-button label="Unidad" variant="outlined" [raised]="true" (onClick)="setUnit(true, i)"></p-button>
                     <p-button label="Paquete" variant="outlined" [raised]="true"
-                        (onClick)="setUnit(false, i)"></p-button>
+                        (onClick)="setUnit(false, i)"></p-button> -->
                 </div>
 
                 <form class="form-line">
@@ -201,6 +205,31 @@
                         </small>
                     </div>
 
+                    <div class="field">
+                        <p-floatlabel variant="on">
+                            <p-inputnumber inputId="price_total_buy-{{i}}" name="price_total_buy-{{i}}"
+                                [(ngModel)]="linea.total_cost" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2"
+                                mode="currency" currency="USD" #priceTotalBuy="ngModel"
+                                (onInput)="updateCosts('PT', $event , false,i)" />
+                            <label for="price_total_buy-{{i}}">Precio de compra TOTAL ($) Sin IVA</label>
+                        </p-floatlabel>
+                    </div>
+
+                    <!-- Precio compra unidad -->
+                    <div class="field">
+                        <p-floatlabel variant="on">
+                            <p-inputnumber inputId="price_buy-{{i}}" name="price_buy-{{i}}"
+                                [ngModel]="linea.unit_cost | iva:linea.is_iva" [min]="0" [minFractionDigits]="4"
+                                [maxFractionDigits]="4" mode="currency" currency="USD" required
+                                [class.ng-invalid]="priceBuyField?.invalid && priceBuyField?.touched"
+                                #priceBuyField="ngModel" (ngModelChange)="onPriceBuyChange($event,false,i)" />
+                            <label for="price_buy-{{i}}">Precio de compra UNIDAD ($)<span
+                                    class="required-asterisk">*</span></label>
+                        </p-floatlabel>
+                    </div>
+
+                    <!-- Precio compra total -->
+
                     <!-- Precio venta -->
                     <div class="field">
                         <p-floatlabel variant="on">
@@ -215,30 +244,6 @@
                             <i class="pi pi-exclamation-triangle"></i>
                             El precio es requerido y debe ser mayor a 0
                         </small>
-                    </div>
-
-                    <!-- Precio compra unidad -->
-                    <div class="field">
-                        <p-floatlabel variant="on">
-                            <p-inputnumber inputId="price_buy-{{i}}" name="price_buy-{{i}}"
-                                [(ngModel)]="linea.unit_cost" [min]="0" [minFractionDigits]="4" [maxFractionDigits]="4"
-                                mode="currency" currency="USD" required
-                                [class.ng-invalid]="priceBuyField?.invalid && priceBuyField?.touched"
-                                #priceBuyField="ngModel" (onInput)="updateCosts('PU', $event , false,i)" />
-                            <label for="price_buy-{{i}}">Precio de compra UNIDAD ($)<span
-                                    class="required-asterisk">*</span></label>
-                        </p-floatlabel>
-                    </div>
-
-                    <!-- Precio compra total -->
-                    <div class="field">
-                        <p-floatlabel variant="on">
-                            <p-inputnumber inputId="price_total_buy-{{i}}" name="price_total_buy-{{i}}"
-                                [(ngModel)]="linea.total_cost" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2"
-                                mode="currency" currency="USD" #priceTotalBuy="ngModel"
-                                (onInput)="updateCosts('PT', $event , false,i)" />
-                            <label for="price_total_buy-{{i}}">Precio de compra TOTAL ($) Sin IVA</label>
-                        </p-floatlabel>
                     </div>
 
                     <!-- PrFeedor -->

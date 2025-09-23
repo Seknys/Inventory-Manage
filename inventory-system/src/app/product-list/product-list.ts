@@ -82,7 +82,7 @@ export class ProductList implements OnInit {
       { field: 'price_sell', header: 'Precio de venta' },
       { field: 'price_buy', header: 'Precio de compra' },
       { field: 'category', header: 'Categoría' },
-      { field: "investment", header: "Inversión" },
+      // { field: "investment", header: "Inversión" },
 
       { field: 'actions', header: 'Acciones', customExportHeader: " Not actions provied" }
 
@@ -144,7 +144,10 @@ export class ProductList implements OnInit {
       unit_cost: +product.price_buy, // Default to product's purchase price
       unit_price: +product.price_sell, // Default to product's selling price
       supplier: null,
-      date: null
+      date: null,
+      is_iva: product.is_iva,
+      total_cost: product.price_buy
+
     };
   }
   showDialogSell(product: Product): void {
@@ -158,7 +161,9 @@ export class ProductList implements OnInit {
       unit_cost: +product.price_buy, // Default to product's purchase price
       unit_price: +product.price_sell, // Default to product's selling price
       supplier: null,
-      date: null
+      date: null,
+      is_iva: product.is_iva
+
     };
   }
   onSell(): void {
@@ -214,7 +219,7 @@ export class ProductList implements OnInit {
       }
       this.restockAux.date = this.dateSelected.toISOString()
 
-;
+        ;
 
 
       this.restocksService.createRestock(this.restockAux).subscribe({
@@ -239,7 +244,51 @@ export class ProductList implements OnInit {
     this.messageService.add({ severity: 'success', summary: 'Exito', detail: mess });
   }
 
-  retry(): void {
-    this.loadProducts();
+  updateCosts(
+    fieldChanged: 'C' | 'PU' | 'PT',
+    event: any, // el evento del input
+  ): void {
+
+    const value = Number(event.value);
+    if (isNaN(value)) return;
+
+
+    const target: RestockData | null = this.restockAux
+
+    if (!target) return;
+
+    let quantity: number = target.quantity;;
+    let unitCost: number = target.unit_cost;
+
+
+
+
+    switch (fieldChanged) {
+      case 'C':
+        target.quantity = value;
+        quantity = value;
+        if (unitCost > 0) target.total_cost = quantity * unitCost;
+        break;
+
+      case 'PU':
+
+        target.unit_cost = value;
+
+        unitCost = value;
+        if (quantity > 0) target.total_cost = quantity * unitCost;
+        break;
+
+      case 'PT':
+        target.total_cost = value;
+        if (quantity > 0) {
+          target.unit_cost = value / quantity;
+        }
+        break;
+    }
+
   }
+
+  // retry(): void {
+  //   this.loadProducts();
+  // }
 }

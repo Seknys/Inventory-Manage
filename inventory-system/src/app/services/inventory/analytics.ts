@@ -9,8 +9,10 @@ import { ReportResponse } from '../../models/analytics.model';
 export class AnalyticsService {
   constructor(private analyticsApi: AnalyticsApi) { }
   //analytics Methods 
-  getSummaryAnalytics(): Observable<ReportResponse> {
-    return this.analyticsApi.getSummary()
+  getSummaryAnalytics(filter: { dateMin?: string; dateMax?: string; excludeEmpty?: boolean }): Observable<ReportResponse> {
+    return this.analyticsApi.getSummary(filter);
   }
+
+
 
 }

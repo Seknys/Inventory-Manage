@@ -1,12 +1,29 @@
-<div>
+<div class="summary-box">
+    <div class="summary-title">
+        <h1>TOTAL</h1>
+    </div>
+    <div class="summary-data">
+        <h3>Invertido : {{summaryTotals.investment}}</h3>
+        <h3>Ganancias: {{summaryTotals.profit}}</h3>
+    </div>
+</div>
+<div class="container-date">
     <p-floatlabel variant="on">
-        <p-datepicker name="date-bill" [(ngModel)]="dateObj" [maxDate]="maxDate" [iconDisplay]="'input'"
-            [showIcon]="true" inputId="date-bill" appendTo="body" />
-        <label for="date-bill">Fecha (Opcional)</label>
+        <p-datepicker name="date-bill-start" [(ngModel)]="dateObjI" [maxDate]="maxDate" [iconDisplay]="'input'"
+            [showIcon]="true" inputId="date-bill-start" appendTo="body" (ngModelChange)="onDateChange()" />
+        <label for="date-bill">Fecha Inicial</label>
     </p-floatlabel>
+    <p-floatlabel variant="on">
+        <p-datepicker name="date-bill-end" [(ngModel)]="dateObjF" [maxDate]="maxDate" [iconDisplay]="'input'"
+            [showIcon]="true" inputId="date-bill-end" appendTo="body" (ngModelChange)="onDateChange()" />
+        <label for="date-bill">Fecha Final</label>
+    </p-floatlabel>
+
 </div>
 
-<p-table [columns]="cols" [value]="summaryProducts" [tableStyle]="{ 'min-width': '50rem' }">
+<p-table [columns]="cols" [value]="summaryProducts" [tableStyle]="{ 'min-width': '50rem' }" stripedRows
+    [paginator]="true" [rows]="10" [rowsPerPageOptions]="[ 10, 20]" [showCurrentPageReport]="true"
+    currentPageReportTemplate="Mostrando del {first} al {last} de {totalRecords} productos">
     <ng-template #header let-columns>
         <tr>
             <th *ngFor="let col of columns">

@@ -1,0 +1,34 @@
+.container-date {
+    display: flex;
+    justify-content: flex-end; // alineación a la derecha
+    gap: 1rem; // separación entre los datepickers
+    padding: 0.5rem 1rem; // padding alrededor del contenedor
+
+    p-floatlabel {
+        min-width: 200px; // opcional, para que no se vean muy pequeños
+    }
+}
+
+.summary-box {
+    display: flex;
+    justify-content: space-between; // separa título e info
+    align-items: center;
+    padding: 1rem;
+    margin: 0 10%; // 👈 margen horizontal de 10%
+
+    .summary-title h1 {
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    .summary-data {
+        display: flex;
+        flex-direction: column; // Invertido y Ganancias uno debajo del otro
+        align-items: flex-end; // alineados a la derecha
+
+        h3 {
+            margin: 0.25rem 0;
+            font-weight: normal;
+        }
+    }
+}

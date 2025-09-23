@@ -18,10 +18,10 @@ export class Analytics {
   activeTab = 'dashboard'; // inicial por defecto
 
   tabs = [
-    { route: 'dashboard', label: 'Dashboard', icon: 'pi pi-home' },
-    { route: 'transactions', label: 'Transactions', icon: 'pi pi-chart-line' },
-    { route: 'products', label: 'Products', icon: 'pi pi-list' },
-    { route: 'messages', label: 'Messages', icon: 'pi pi-inbox' }
+    { route: 'dashboard', label: 'Resumen', icon: 'pi pi-home' },
+    { route: 'invoices', label: 'Facturas', icon: 'pi pi-chart-line' },
+    // { route: 'products', label: 'Products', icon: 'pi pi-list' },
+    // { route: 'messages', label: 'Messages', icon: 'pi pi-inbox' }
   ];
   onTabChange(event: any) {
     this.activeTab = event.value;

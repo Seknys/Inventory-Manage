@@ -159,12 +159,18 @@ router.post('/', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Error creating product:', err);
-    if (err.code === '23505') {
-      // Violación de unique
-      return res.status(400).json({
-        error: 'El código de barras ya existe, usa otro.'
-      });
+    if (err.code === '23505') { // Violación de UNIQUE
+      let message = 'Ya existe un registro con ese valor.';
+
+      if (err.constraint === 'products_barcode_key') {
+        message = 'El código de barras ya existe, usa otro.';
+      } else if (err.constraint === 'products_name_unique') {
+        message = 'El nombre del producto ya existe, usa otro.';
+      }
+
+      return res.status(400).json({ error: message });
     }
+
     res.status(500).json({ error: 'Error creando producto' });
   } finally {
     client.release();
@@ -229,7 +235,7 @@ limit 1 `, [id])
       const newPriceBuy = Number(price_buy);
       const newPriceSell = Number(price_sell);
 
-      
+
 
       // 🔹 Verificamos si alguno cambió
       const buyChanged = lastPriceBuy === undefined || Number(lastPriceBuy) !== newPriceBuy;
