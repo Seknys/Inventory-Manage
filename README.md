@@ -47,7 +47,7 @@ http://localhost:4200
 ### Start the Backend
 
 ```bash
-npm run de
+npm run dev
 ```
 
 ---
